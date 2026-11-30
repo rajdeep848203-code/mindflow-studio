@@ -1,0 +1,476 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything unmatched
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShareId(id) {
+      return id is string && id.size() >= 16 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && isValidOptionalString(data, 'photoURL', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, userId, projectId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'type',
+          'nodeCount',
+          'isFavorite',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'type',
+          'description',
+          'mainTopic',
+          'centralTopic',
+          'mindMapLayout',
+          'nodes',
+          'edges',
+          'notes',
+          'aiMetadata',
+          'themeColor',
+          'language',
+          'nodeCount',
+          'isFavorite',
+          'organizationName',
+          'rootRole',
+          'orgOrientation',
+          'listFormat',
+          'listItems',
+          'shareId',
+          'shareEnabled',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == projectId
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.type in ['mindmap', 'orgchart', 'list']
+        && data.nodeCount is int
+        && data.nodeCount >= 0
+        && data.nodeCount <= 1000
+        && data.isFavorite is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidOptionalString(data, 'description', 2000)
+        && isValidOptionalString(data, 'mainTopic', 200)
+        && isValidOptionalString(data, 'centralTopic', 200)
+        && (!( 'mindMapLayout' in data ) || data.mindMapLayout in ['radial', 'tree', 'logic'])
+        && (!( 'nodes' in data ) || (data.nodes is list && data.nodes.size() <= 400 && (data.nodes.size() == 0 || data.nodes[0] is map)))
+        && (!( 'edges' in data ) || (data.edges is list && data.edges.size() <= 800 && (data.edges.size() == 0 || data.edges[0] is map)))
+        && (!( 'notes' in data ) || data.notes is map)
+        && (!( 'aiMetadata' in data ) || data.aiMetadata is map)
+        && isValidOptionalString(data, 'themeColor', 32)
+        && (!( 'language' in data ) || data.language in ['English', 'Hindi', 'Hinglish'])
+        && isValidOptionalString(data, 'organizationName', 200)
+        && isValidOptionalString(data, 'rootRole', 200)
+        && (!( 'orgOrientation' in data ) || data.orgOrientation in ['top-down', 'left-right'])
+        && (!( 'listFormat' in data ) || data.listFormat in ['checklist', 'outline', 'priority'])
+        && (!( 'listItems' in data ) || (data.listItems is list && data.listItems.size() <= 300 && (data.listItems.size() == 0 || (data.listItems[0] is string && data.listItems[0].size() <= 500))))
+        && (!( 'shareId' in data ) || isValidShareId(data.shareId))
+        && (!( 'shareEnabled' in data ) || data.shareEnabled is bool)
+        && isValidOptionalString(data, 'clientCreatedAt', 40);
+    }
+
+    function isValidSharedProject(data, shareId) {
+      return data.keys().hasAll([
+          'shareId',
+          'projectId',
+          'ownerId',
+          'isEnabled',
+          'title',
+          'type',
+          'nodeCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'shareId',
+          'projectId',
+          'ownerId',
+          'isEnabled',
+          'title',
+          'type',
+          'description',
+          'mainTopic',
+          'centralTopic',
+          'mindMapLayout',
+          'nodes',
+          'edges',
+          'notes',
+          'aiMetadata',
+          'themeColor',
+          'language',
+          'nodeCount',
+          'organizationName',
+          'rootRole',
+          'orgOrientation',
+          'listFormat',
+          'listItems',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.shareId is string
+        && isValidShareId(data.shareId)
+        && data.shareId == shareId
+        && data.projectId is string
+        && isValidId(data.projectId)
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.isEnabled is bool
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.type in ['mindmap', 'orgchart', 'list']
+        && data.nodeCount is int
+        && data.nodeCount >= 0
+        && data.nodeCount <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidOptionalString(data, 'description', 2000)
+        && isValidOptionalString(data, 'mainTopic', 200)
+        && isValidOptionalString(data, 'centralTopic', 200)
+        && (!( 'mindMapLayout' in data ) || data.mindMapLayout in ['radial', 'tree', 'logic'])
+        && (!( 'nodes' in data ) || (data.nodes is list && data.nodes.size() <= 400 && (data.nodes.size() == 0 || data.nodes[0] is map)))
+        && (!( 'edges' in data ) || (data.edges is list && data.edges.size() <= 800 && (data.edges.size() == 0 || data.edges[0] is map)))
+        && (!( 'notes' in data ) || data.notes is map)
+        && (!( 'aiMetadata' in data ) || data.aiMetadata is map)
+        && isValidOptionalString(data, 'themeColor', 32)
+        && (!( 'language' in data ) || data.language in ['English', 'Hindi', 'Hinglish'])
+        && isValidOptionalString(data, 'organizationName', 200)
+        && isValidOptionalString(data, 'rootRole', 200)
+        && (!( 'orgOrientation' in data ) || data.orgOrientation in ['top-down', 'left-right'])
+        && (!( 'listFormat' in data ) || data.listFormat in ['checklist', 'outline', 'priority'])
+        && (!( 'listItems' in data ) || (data.listItems is list && data.listItems.size() <= 300 && (data.listItems.size() == 0 || (data.listItems[0] is string && data.listItems[0].size() <= 500))));
+    }
+
+    function isValidUserTemplate(data, userId, templateId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'title',
+          'description',
+          'category',
+          'accentColor',
+          'mindMapLayout',
+          'centralTopic',
+          'nodes',
+          'edges',
+          'nodeCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'title',
+          'description',
+          'category',
+          'accentColor',
+          'mindMapLayout',
+          'centralTopic',
+          'nodes',
+          'edges',
+          'nodeCount',
+          'sourceProjectId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == templateId
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 500
+        && data.category in [
+          'Education & Learning',
+          'Productivity & Planning',
+          'Business & Strategy',
+          'Engineering & Analysis',
+          'My Templates'
+        ]
+        && data.accentColor in ['blue', 'violet', 'cyan', 'green', 'amber', 'rose', 'slate']
+        && data.mindMapLayout in ['radial', 'tree', 'logic']
+        && data.centralTopic is string
+        && data.centralTopic.size() >= 1
+        && data.centralTopic.size() <= 200
+        && data.nodes is list
+        && data.nodes.size() <= 400
+        && (data.nodes.size() == 0 || data.nodes[0] is map)
+        && data.edges is list
+        && data.edges.size() <= 800
+        && (data.edges.size() == 0 || data.edges[0] is map)
+        && data.nodeCount is int
+        && data.nodeCount >= 0
+        && data.nodeCount <= 1000
+        && (!( 'sourceProjectId' in data ) || isValidId(data.sourceProjectId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+
+      match /projects/{projectId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidProject(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && isValidProject(incoming(), userId, projectId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Favorite toggle
+            incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']) ||
+            // Action 2: Rename or edit metadata
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'mainTopic', 'centralTopic', 'themeColor', 'updatedAt']) ||
+            // Action 3: Share link toggle or regeneration
+            incoming().diff(existing()).affectedKeys().hasOnly(['shareId', 'shareEnabled', 'updatedAt']) ||
+            // Action 4: Full project canvas / content sync
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'description',
+              'mainTopic',
+              'centralTopic',
+              'mindMapLayout',
+              'nodes',
+              'edges',
+              'notes',
+              'aiMetadata',
+              'themeColor',
+              'language',
+              'nodeCount',
+              'isFavorite',
+              'organizationName',
+              'rootRole',
+              'orgOrientation',
+              'listFormat',
+              'listItems',
+              'shareId',
+              'shareEnabled',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(projectId)
+          && isOwner(userId)
+          && resource != null
+          && existing().ownerId == request.auth.uid;
+      }
+
+      match /templates/{templateId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(templateId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(templateId)
+          && isOwner(userId)
+          && isValidUserTemplate(incoming(), userId, templateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(templateId)
+          && isOwner(userId)
+          && resource != null
+          && isValidUserTemplate(incoming(), userId, templateId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'description',
+            'category',
+            'accentColor',
+            'mindMapLayout',
+            'centralTopic',
+            'nodes',
+            'edges',
+            'nodeCount',
+            'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(templateId)
+          && isOwner(userId)
+          && resource != null
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    match /sharedProjects/{shareId} {
+      allow get: if isValidShareId(shareId)
+        && resource != null
+        && (existing().isEnabled == true || (isSignedIn() && existing().ownerId == request.auth.uid));
+
+      allow list: if isSignedIn()
+        && isValidId(request.auth.uid)
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isValidShareId(shareId)
+        && isValidSharedProject(incoming(), shareId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/projects/$(incoming().projectId));
+
+      allow update: if isSignedIn()
+        && isValidShareId(shareId)
+        && resource != null
+        && existing().ownerId == request.auth.uid
+        && isValidSharedProject(incoming(), shareId)
+        && incoming().shareId == existing().shareId
+        && incoming().projectId == existing().projectId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Enable / Disable read-only sharing
+          incoming().diff(existing()).affectedKeys().hasOnly(['isEnabled', 'updatedAt']) ||
+          // Action 2: Refresh shared snapshot from source project
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'description',
+            'mainTopic',
+            'centralTopic',
+            'mindMapLayout',
+            'nodes',
+            'edges',
+            'notes',
+            'aiMetadata',
+            'themeColor',
+            'language',
+            'nodeCount',
+            'organizationName',
+            'rootRole',
+            'orgOrientation',
+            'listFormat',
+            'listItems',
+            'isEnabled',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isSignedIn()
+        && isValidShareId(shareId)
+        && resource != null
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

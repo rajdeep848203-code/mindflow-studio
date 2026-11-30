@@ -1,0 +1,445 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile stored at users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name shown in the workspace."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Primary account email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of user profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "ProjectDocument": {
+      "title": "ProjectDocument",
+      "description": "User-owned MindFlow Studio project (Mind Map, Org Chart, or List) with optional AI notes and sharing state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique project identifier matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Project title."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["mindmap", "orgchart", "list"],
+          "description": "Workspace project category."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional project notes or summary."
+        },
+        "mainTopic": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Central topic title for Mind Maps."
+        },
+        "centralTopic": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Legacy-compatible central topic alias."
+        },
+        "mindMapLayout": {
+          "type": "string",
+          "enum": ["radial", "tree", "logic"],
+          "description": "Layout mode for Mind Maps."
+        },
+        "nodes": {
+          "type": "array",
+          "description": "Serialized React Flow nodes for Mind Map canvases."
+        },
+        "edges": {
+          "type": "array",
+          "description": "Serialized React Flow edges for Mind Map canvases."
+        },
+        "notes": {
+          "type": "object",
+          "description": "Structured AI-generated notes object."
+        },
+        "aiMetadata": {
+          "type": "object",
+          "description": "Metadata from Gemini AI generation."
+        },
+        "themeColor": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Primary node/theme color accent."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["English", "Hindi", "Hinglish"],
+          "description": "Language of AI-generated content."
+        },
+        "nodeCount": {
+          "type": "integer",
+          "description": "Count of nodes or items in the project."
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the user starred this project."
+        },
+        "organizationName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Organization name for Org Chart projects."
+        },
+        "rootRole": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Top-level role for Org Chart projects."
+        },
+        "orgOrientation": {
+          "type": "string",
+          "enum": ["top-down", "left-right"],
+          "description": "Orientation for Org Chart projects."
+        },
+        "listFormat": {
+          "type": "string",
+          "enum": ["checklist", "outline", "priority"],
+          "description": "List formatting style."
+        },
+        "listItems": {
+          "type": "array",
+          "description": "Items inside a List project."
+        },
+        "shareId": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Capability token referencing sharedProjects/{shareId}."
+        },
+        "shareEnabled": {
+          "type": "boolean",
+          "description": "Whether read-only sharing is currently enabled."
+        },
+        "clientCreatedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Original client creation ISO timestamp preserved during local migration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created in Firestore."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest cloud update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "type",
+        "nodeCount",
+        "isFavorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SharedProjectDocument": {
+      "title": "SharedProjectDocument",
+      "description": "Sanitized read-only snapshot of a shared MindFlow Studio project without any private user PII.",
+      "type": "object",
+      "properties": {
+        "shareId": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "High-entropy capability token matching the document ID."
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Source project ID owned by ownerId."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID for write authorization."
+        },
+        "isEnabled": {
+          "type": "boolean",
+          "description": "Controls whether read-only public access is active."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Shared project title."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["mindmap", "orgchart", "list"],
+          "description": "Project category."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional project summary."
+        },
+        "mainTopic": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Central topic title for Mind Maps."
+        },
+        "centralTopic": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Central topic alias."
+        },
+        "mindMapLayout": {
+          "type": "string",
+          "enum": ["radial", "tree", "logic"],
+          "description": "Mind map layout."
+        },
+        "nodes": {
+          "type": "array",
+          "description": "Serialized Mind Map nodes."
+        },
+        "edges": {
+          "type": "array",
+          "description": "Serialized Mind Map edges."
+        },
+        "notes": {
+          "type": "object",
+          "description": "Optional AI-generated notes."
+        },
+        "aiMetadata": {
+          "type": "object",
+          "description": "Optional AI generation metadata."
+        },
+        "themeColor": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Theme color."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["English", "Hindi", "Hinglish"],
+          "description": "Content language."
+        },
+        "nodeCount": {
+          "type": "integer",
+          "description": "Count of nodes or items."
+        },
+        "organizationName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Organization name for Org Chart."
+        },
+        "rootRole": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Root role for Org Chart."
+        },
+        "orgOrientation": {
+          "type": "string",
+          "enum": ["top-down", "left-right"],
+          "description": "Org Chart orientation."
+        },
+        "listFormat": {
+          "type": "string",
+          "enum": ["checklist", "outline", "priority"],
+          "description": "List format."
+        },
+        "listItems": {
+          "type": "array",
+          "description": "List items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when share link was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest shared snapshot update."
+        }
+      },
+      "required": [
+        "shareId",
+        "projectId",
+        "ownerId",
+        "isEnabled",
+        "title",
+        "type",
+        "nodeCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserTemplateDocument": {
+      "title": "UserTemplateDocument",
+      "description": "User-saved reusable MindFlow Studio template stored at users/{userId}/templates/{templateId}.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Template identifier matching the document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Template title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Template summary description."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Education & Learning",
+            "Productivity & Planning",
+            "Business & Strategy",
+            "Engineering & Analysis",
+            "My Templates"
+          ],
+          "description": "Template gallery category."
+        },
+        "accentColor": {
+          "type": "string",
+          "enum": ["blue", "violet", "cyan", "green", "amber", "rose", "slate"],
+          "description": "Accent palette color."
+        },
+        "mindMapLayout": {
+          "type": "string",
+          "enum": ["radial", "tree", "logic"],
+          "description": "Mind map layout mode."
+        },
+        "centralTopic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Root topic label for maps instantiated from this template."
+        },
+        "nodes": {
+          "type": "array",
+          "description": "Serialized Mind Map template nodes."
+        },
+        "edges": {
+          "type": "array",
+          "description": "Serialized Mind Map template edges."
+        },
+        "nodeCount": {
+          "type": "integer",
+          "description": "Number of nodes in the template."
+        },
+        "sourceProjectId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional source project ID used to create this template."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of template creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of template update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "description",
+        "category",
+        "accentColor",
+        "mindMapLayout",
+        "centralTopic",
+        "nodes",
+        "edges",
+        "nodeCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document containing display name and email."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectDocument" },
+      "description": "Owner-only projects subcollection storing Mind Maps, Org Charts, Lists, and AI Notes."
+    },
+    "/users/{userId}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/UserTemplateDocument" },
+      "description": "Owner-only custom reusable mind map templates saved by the user."
+    },
+    "/sharedProjects/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedProjectDocument" },
+      "description": "Capability-token-addressed read-only project snapshots with owner-controlled enable/disable access and zero user PII."
+    }
+  }
+}

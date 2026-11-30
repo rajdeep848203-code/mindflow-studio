@@ -1,0 +1,6 @@
+{
+  "name": "MindFlow Studio",
+  "description": "A modern, responsive mind mapping and AI-powered visual knowledge workspace for organizing ideas, org charts, and structured notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
